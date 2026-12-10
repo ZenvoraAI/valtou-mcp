@@ -30,6 +30,8 @@ is not published to npm.
 - Node.js 24 or 26: `node -v` must print `v24.x` or `v26.x`. On any other
   version the connector refuses to start with:
   `The Valtou connector needs Node.js 24 or 26 (node -v should print v24.x or v26.x).`
+- Linux, macOS or Windows (on Windows, the state folder must be on an NTFS
+  drive; see "State file" below).
 - Claude Code, and a Valtou account where you can create an AI access token.
 
 ## Download and verify
@@ -52,6 +54,9 @@ Every release on <https://github.com/ZenvoraAI/valtou-mcp/releases> (tags
    ```
 
    It must print `valtou-mcp-<version>.mjs: OK` and `THIRD_PARTY_LICENSES: OK`.
+   On Windows, run `certutil -hashfile valtou-mcp-<version>.mjs SHA256` and
+   `certutil -hashfile THIRD_PARTY_LICENSES SHA256` in that folder instead,
+   and compare each hash with its line in `SHA256SUMS` (case does not matter).
    Anything else means a file is not the one that was released: delete it and
    download it again. Do not run it.
 
@@ -71,7 +76,7 @@ Every release on <https://github.com/ZenvoraAI/valtou-mcp/releases> (tags
    ```
 
 3. Replace `/path/to/valtou-mcp.mjs` with the full path of the file you
-   downloaded, for example `~/valtou-mcp/valtou-mcp-0.1.0.mjs` written out in
+   downloaded, for example `~/valtou-mcp/valtou-mcp-0.1.1.mjs` written out in
    full.
 4. Run the command **in the project directory** where you use Claude Code. It
    adds the connector for that project only; do not add `--scope user`.
@@ -87,8 +92,26 @@ Every release on <https://github.com/ZenvoraAI/valtou-mcp/releases> (tags
    revoke the old one.
 3. Reconnect in Claude Code with `/mcp`, then delete the old `.mjs` file.
 
-The connector's state file (`~/.config/valtou-mcp/state.json`, which holds no
-secrets) is kept across updates.
+The connector's state file is kept across updates.
+
+## State file
+
+`~/.config/valtou-mcp/state.json` (on Windows,
+`%USERPROFILE%\.config\valtou-mcp\state.json`; set `VALTOU_STATE_DIR` to put
+it elsewhere) records the highest vault key version this machine has seen, so
+a server cannot hand back an older key. It holds no secrets. The connector
+creates the folder itself and refuses to start if anyone else can access it:
+on Linux and macOS it must be yours with mode 0700 (the file 0600); on
+Windows only you, SYSTEM and Administrators may have access. If it refuses a
+folder, delete the folder (or point `VALTOU_STATE_DIR` at a new one) and let
+the connector create it again. Deleting it loses the record, so do that only
+when the connector asks.
+
+On Windows the connector checks who can access the folder, not who owns it.
+Keep it inside your own user profile (the default). Do not point
+`VALTOU_STATE_DIR` at a folder another user could have created first, such as
+one at the top of a drive: its owner could change its permissions later and
+undo the record.
 
 ## Security
 
